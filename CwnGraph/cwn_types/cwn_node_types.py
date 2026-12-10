@@ -22,10 +22,13 @@ class CwnNode:
 class CwnGlyph(CwnNode):
     def __init__(self, nid, cgu):
         ndata = cgu.get_node_data(nid)
+        self.cgu = cgu
+        self.id = nid
+        self.node_type = "glyph"
         self.glyph = ndata.get("glyph", "")
 
     def __repr__(self):
-        return "<CwnLemma: {lemma}_{lemma_sno}>".format(
+        return "<CwnGlyph: {glyph}>".format(
             **self.__dict__
         )
 

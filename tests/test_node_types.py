@@ -1,5 +1,5 @@
 from CwnGraph.cwn_graph_utils import CwnGraphUtils
-from CwnGraph.cwn_types import CwnLemma, CwnSense
+from CwnGraph.cwn_types import CwnGlyph, CwnLemma, CwnSense
 
 
 def test_lemma_synsets_do_not_replace_senses():
@@ -37,3 +37,12 @@ def test_all_relations_does_not_modify_relations():
     # relations, which then grew on every call
     assert sense.relations == relations
     assert sense.all_relations() == all_relations
+
+
+def test_glyph_repr_and_data():
+    cgu = CwnGraphUtils({"g1": {"node_type": "glyph", "glyph": "電"}}, {})
+    glyph = CwnGlyph("g1", cgu)
+    # repr and data() used to raise KeyError
+    assert repr(glyph) == "<CwnGlyph: 電>"
+    assert glyph.data() == {"node_type": "glyph", "glyph": "電"}
+    assert glyph.id == "g1"
