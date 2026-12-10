@@ -88,3 +88,24 @@ def test_import_writes_an_empty_list_for_no_examples(sense_db):
     # these used to be "" instead of []
     assert V["10000102"]["examples"] == []
     assert V["1000010102"]["examples"] == []
+
+
+def test_import_edge_cwn_relation_names_its_step(capsys):
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE cwn_relation (cwn_id TEXT, rel_cwnid TEXT, rel_type TEXT);
+        CREATE TABLE cwn_symbol (cwn_symbol TEXT, label_en TEXT);
+        INSERT INTO cwn_relation VALUES ('10000101', '10000201', 'H');
+        INSERT INTO cwn_symbol VALUES ('H', 'hypernym');
+    """)
+    graph = CWN_Graph.__new__(CWN_Graph)
+    graph.logger = logging.getLogger("test")
+    graph.cur = conn.cursor()
+    graph.V = {"10000101": {"node_type": "sense"},
+               "10000201": {"node_type": "sense"}}
+    graph.E = {}
+    graph.import_edge_cwn_relation()
+    conn.close()
+    # the step used to print "importing varwords edges"
+    assert capsys.readouterr().out == "importing cwn_relation edges\n"
+    assert graph.E == {("10000101", "10000201"): {"edge_type": "hypernym"}}

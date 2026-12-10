@@ -341,7 +341,7 @@ class CWN_Graph:
             self.add_edge(r[0], resolved_id, {"edge_type": "varword"})        
 
     def import_edge_cwn_relation(self) -> None:
-        print("importing varwords edges")
+        print("importing cwn_relation edges")
         rows = self.select_query(cwn_sql_cwn_relation_templ)
         for r in rows:
             from_id = r[0]
