@@ -4,15 +4,39 @@ from itertools import chain, groupby
 from .cwn_types import *
 
 
+# characters that are special in a regular expression without the VERBOSE flag
+_REGEX_SPECIAL_CHARS = frozenset("\\.^$*+?{}[]|()\n")
+
+
+def _lemma_index_key(lemma):
+    """The lemma index key: ``lemma`` with one trailing newline removed."""
+    if lemma.endswith("\n"):
+        return lemma[:-1]
+    return lemma
+
+
+def _anchored_literal(pattern):
+    """Return ``X`` if ``pattern`` is ``^X$`` with no special characters in
+    ``X``, and None otherwise."""
+    if not isinstance(pattern, str) or len(pattern) < 2:
+        return None
+    if not (pattern.startswith("^") and pattern.endswith("$")):
+        return None
+    literal = pattern[1:-1]
+    if any(ch in _REGEX_SPECIAL_CHARS for ch in literal):
+        return None
+    return literal
+
+
 class CwnGraphUtils(GraphStructure):
     """cwn data as graph (vertices and edges)
     """
 
-    def __init__(self, V, E, meta={}):
+    def __init__(self, V, E, meta=None):
         super(CwnGraphUtils, self).__init__()
         self.V = V
         self.E = E
-        self.meta = meta
+        self.meta = meta if meta is not None else {}
         self.edge_src_index = self.build_index(E.keys(), lambda x: x[0])
         self.edge_tgt_index = self.build_index(E.keys(), lambda x: x[1])
 
@@ -23,12 +47,74 @@ class CwnGraphUtils(GraphStructure):
             idx.setdefault(idx_key, []).append(k)
         return idx
 
-    def find_glyph(self, instr):
+    def _node_lookup_index(self):
+        """Return the lazily built indexes used by the exact lookups.
+
+        The indexes are built on first use and rebuilt when ``self.V`` is
+        replaced or its number of nodes changes. After editing the data of
+        existing nodes in place, call :meth:`clear_lookup_index`.
+
+        Returns
+        -------
+        tuple
+            ``(lemma_index, glyph_index)``. ``lemma_index`` maps a lemma
+            string, with one trailing newline removed, to the IDs of the
+            lemma nodes having that string, in the node order of ``V``.
+            ``glyph_index`` maps a glyph string to the ID of the first glyph
+            node having that string.
+        """
+        cached = getattr(self, "_lookup_index", None)
+        if (cached is not None and cached[0] is self.V
+                and cached[1] == len(self.V)):
+            return cached[2]
+
+        lemma_index = {}
+        glyph_index = {}
         for v, vdata in self.V.items():
-            if vdata["node_type"] == "glyph":
-                if vdata["glyph"] == instr:
-                   return v
-        return None
+            node_type = vdata.get("node_type")
+            if node_type == "lemma":
+                lemma = vdata.get("lemma")
+                if isinstance(lemma, str):
+                    key = _lemma_index_key(lemma)
+                    lemma_index.setdefault(key, []).append(v)
+            elif node_type == "glyph":
+                glyph = vdata.get("glyph")
+                try:
+                    glyph_index.setdefault(glyph, v)
+                except TypeError:
+                    # unhashable glyph data cannot be found by find_glyph
+                    pass
+        index = (lemma_index, glyph_index)
+        self._lookup_index = (self.V, len(self.V), index)
+        return index
+
+    def clear_lookup_index(self):
+        """Discard the indexes used by :meth:`find_lemma`,
+        :meth:`find_all_senses` and :meth:`find_glyph`.
+
+        Call this after changing the data of existing nodes in ``V`` in
+        place; the indexes are rebuilt on the next lookup.
+        """
+        self._lookup_index = None
+
+    def find_glyph(self, instr):
+        """Find the glyph node whose glyph is exactly ``instr``.
+
+        Parameters
+        ----------
+        instr : str
+            The glyph to look up.
+
+        Returns
+        -------
+        str or None
+            The ID of the first matching glyph node, or None.
+        """
+        _, glyph_index = self._node_lookup_index()
+        try:
+            return glyph_index.get(instr)
+        except TypeError:
+            return None
 
     def find_lemma(self, instr_regex):
         """Find lemmas matching search pattern.
@@ -36,13 +122,23 @@ class CwnGraphUtils(GraphStructure):
         Parameters
         ----------
         instr_regex : str
-            RegEx pattern to search for.
+            RegEx pattern to search for. Lemmas are matched with
+            ``re.search``, so the pattern matches anywhere in the lemma
+            unless it is anchored, e.g. ``"^電腦$"``.
 
         Returns
         -------
         list
             A list of :class:`CwnLemma <CwnGraph.cwn_types.CwnLemma>`.
         """
+        literal = _anchored_literal(instr_regex)
+        if literal is not None:
+            # ``^literal$`` matches the lemma ``literal`` and, since ``$``
+            # also matches before a final newline, ``literal + "\n"``;
+            # both are stored under the same index key.
+            lemma_index, _ = self._node_lookup_index()
+            return [CwnLemma(v, self) for v in lemma_index.get(literal, [])]
+
         ret = []
         pat = re.compile(instr_regex)
         for v, vdata in self.V.items():
@@ -52,7 +148,28 @@ class CwnGraphUtils(GraphStructure):
         return ret
 
     def find_all_senses(self, lemma):
-        sense_iter = (x.senses for x in self.find_lemma(f"^{lemma}$"))
+        """Find all senses of the lemmas spelled exactly ``lemma``.
+
+        Unlike :meth:`find_lemma`, ``lemma`` is a word, not a pattern:
+        characters such as ``.``, ``(`` or ``*`` are matched literally.
+
+        Parameters
+        ----------
+        lemma : str
+            The word to look up.
+
+        Returns
+        -------
+        list
+            A list of :class:`CwnSense <CwnGraph.cwn_types.CwnSense>`,
+            grouped by lemma in the node order of ``V``.
+        """
+        if not isinstance(lemma, str):
+            lemma = str(lemma)
+        lemma_index, _ = self._node_lookup_index()
+        lemma_ids = lemma_index.get(_lemma_index_key(lemma), [])
+        sense_iter = (CwnLemma(v, self).senses for v in lemma_ids
+                      if self.V.get(v, {}).get("lemma") == lemma)
         sense_iter = chain.from_iterable(sense_iter)
         return list(sense_iter)
 
@@ -129,7 +246,8 @@ class CwnGraphUtils(GraphStructure):
 
         return ret
 
-    def subgraph(self, node_ids, meta={}, include_lemma=True, include_synset=True):
+    def subgraph(self, node_ids, meta=None, include_lemma=True, include_synset=True):
+        meta = meta if meta is not None else {}
         sV = {nid: self.V[nid] for nid in node_ids}
         sE = {eid: self.E[eid] for eid in self.E
               if eid[0] in node_ids and

@@ -85,3 +85,9 @@ computer.relations
  ('hypernym', <CwnSense[06582901](工具): 工作時必須使用的具有特定功能的器具。>, 'forward'),
  ('hyponym', <CwnSense[06582901](工具): 工作時必須使用的具有特定功能的器具。>,
 ```
+
+# Image manifest
+
+`etc/manifest.json` lists the CWN images (tags, file names and download IDs) that `CwnImage.load()`, `CwnImage.latest()` and `CwnBase()` can download. CwnGraph downloads this file from GitHub the first time it is needed and caches it at `~/.cwn_graph/manifest.json`; `CwnGraph.update_manifest()` refreshes the cached copy.
+
+CwnGraph 0.5.0 and later read the manifest from the `main` branch, but 0.4.x and earlier read it from the `develop` branch. **When you change `etc/manifest.json`, make the same change on both branches**, so that old installations see the same images. The *Manifest sync* workflow (`.github/workflows/manifest-sync.yml`) fails when the two copies differ.
