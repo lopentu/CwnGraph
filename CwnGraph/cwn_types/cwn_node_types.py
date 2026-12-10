@@ -153,7 +153,7 @@ class CwnLemma(CwnNode):
             for edge_x in edges:
                 if edge_x.edge_type == "has_synset":
                     synset_nodes.append(CwnSynset(edge_x.tgt_id, cgu))
-            self._senses = synset_nodes
+            self._synsets = synset_nodes
         return self._synsets
 
 
