@@ -11,6 +11,7 @@ from typing import Literal
 from nltk.corpus import wordnet as wn
 
 if TYPE_CHECKING:
+    import re
     from ..cwn_graph_utils import CwnGraphUtils
 
 # Type aliases for the relation tuples of the node classes. These assignments
@@ -153,7 +154,8 @@ class CwnLemma(CwnNode):
         return inst
 
     @staticmethod
-    def from_word(word: str, cgu: CwnGraphUtils) -> List[CwnLemma]:
+    def from_word(word: Union[str, re.Pattern[str]],
+                  cgu: CwnGraphUtils) -> List[CwnLemma]:
         """Find lemmas matching search pattern.
 
         Parameters

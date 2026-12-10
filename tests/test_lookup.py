@@ -135,3 +135,11 @@ def test_index_is_built_lazily(graph_data):
     assert getattr(cgu, "_lookup_index", None) is None
     cgu.find_all_senses("電腦")
     assert cgu._lookup_index is not None
+
+
+def test_lookups_accept_compiled_patterns(cwn):
+    assert [x.id for x in cwn.find_lemma(re.compile("^電腦$"))] == \
+        ["100002", "100001"]
+    assert sense_ids(cwn.find_senses(lemma=re.compile("^1x5$"),
+                                     pos=re.compile("^Na$"))) == \
+        ["10002101", "10002102"]

@@ -139,12 +139,12 @@ class CwnGraphUtils(GraphStructure):
         except TypeError:
             return None
 
-    def find_lemma(self, instr_regex: str) -> List[CwnLemma]:
+    def find_lemma(self, instr_regex: Union[str, re.Pattern[str]]) -> List[CwnLemma]:
         """Find lemmas matching search pattern.
 
         Parameters
         ----------
-        instr_regex : str
+        instr_regex : str or re.Pattern
             RegEx pattern to search for. Lemmas are matched with
             ``re.search``, so the pattern matches anywhere in the lemma
             unless it is anchored, e.g. ``"^電腦$"``.
@@ -196,14 +196,15 @@ class CwnGraphUtils(GraphStructure):
         sense_iter = chain.from_iterable(sense_lists)
         return list(sense_iter)
 
-    def find_senses(self, lemma: str = "", pos: str = "", definition: str = "",
+    def find_senses(self, lemma: Union[str, re.Pattern[str]] = "",
+                    pos: Union[str, re.Pattern[str]] = "", definition: str = "",
                     examples: str = "") -> List[CwnSense]:
         """Find senses with lemmas, definitions, or examples matching
         search patterns.
 
         Parameters
         ----------
-        lemma : str, optional
+        lemma : str or re.Pattern, optional
             RegEx pattern for searching the lemma of a sense, by default ""
         definition : str, optional
             RegEx pattern for searching the definition of a sense, by default ""
