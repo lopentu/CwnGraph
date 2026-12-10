@@ -115,3 +115,11 @@ def test_cwn_types_attribute_is_the_subpackage():
     for name in ("cwn_node_types", "cwn_relation_types", "labels",
                  "CwnImage", "CwnSense", "csg", "cwn_pos_labels", "io"):
         assert name in namespace, name
+
+
+def test_load_returns_a_cwn_image_also_on_cwn_base(image_file, no_manifest):
+    # CwnBase holds only the base image and its constructor takes no
+    # arguments, so other images loaded through it are plain CwnImages
+    img = cwn_base.CwnBase.load(str(image_file))
+    assert type(img) is CwnImage
+    assert img.meta == {"label": "test"}

@@ -52,6 +52,16 @@ class CwnImage(CwnGraphUtils):
             directly, without reading or downloading the manifest, even
             if the string is also a tag; the manifest is consulted only
             for other values.
+
+        Returns
+        -------
+        CwnImage
+            A :class:`CwnImage`, also when ``load`` is called on a
+            subclass. :class:`CwnBase` in particular always holds the
+            base image and takes no constructor arguments, so an image
+            loaded through it is a plain :class:`CwnImage`;
+            ``CwnBase.latest()`` likewise returns the latest image as a
+            :class:`CwnImage`.
         """
         image_path: Union[str, os.PathLike[str]]
         is_path = isinstance(img_path_or_tag, os.PathLike) or (
@@ -76,6 +86,7 @@ class CwnImage(CwnGraphUtils):
                 image_path = img_path_or_tag
 
         V, E, meta = load_cwn_image(image_path)
+        # CwnImage rather than cls: see Returns above
         inst = CwnImage(V, E, meta)
         return inst
 
