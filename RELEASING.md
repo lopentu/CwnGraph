@@ -33,7 +33,8 @@ be stored. PyPI also receives digital attestations of the published files.
    version, checks the files with `twine check`, and tests the wheel on Python 3.8 and 3.14.
    If the `pypi` environment requires approval, it waits for a reviewer. It then publishes to
    PyPI.
-4. Optionally, create a GitHub release for the tag.
+4. After publishing, the workflow creates a GitHub release for the tag with the built files,
+   a link to the PyPI release and notes generated from the merged pull requests.
 
 If a release is defective, publish a corrected release and yank the defective version on PyPI.
 Do not delete it.
