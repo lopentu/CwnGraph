@@ -56,8 +56,8 @@ class GraphStructure:
 
     def export(self) -> None:
         print("export Graph ", self.get_hash())
-        print("export to cwn_graph.pyobj, "
-              "you may need to install it with CwnBase.install_cwn()")
+        print("export to data/cwn_graph.pyobj, "
+              "which CwnImage.load(\"data/cwn_graph.pyobj\") loads")
         with open("data/cwn_graph.pyobj", "wb") as fout:
             pickle.dump((self.V, self.E), fout)
 

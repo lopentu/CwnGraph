@@ -130,3 +130,20 @@ def test_to_graphviz_reports_its_node_limit():
     # the message used to give the limit as 50
     with pytest.raises(ValueError, match=r"\(81>80\)"):
         CwnImage(V, {}, {}).to_graphviz()
+
+
+def test_export_names_the_file_and_how_to_load_it(graph_data, tmp_path,
+                                                 monkeypatch, capsys,
+                                                 no_manifest):
+    from CwnGraph.cwn_types import GraphStructure
+    V, E = graph_data
+    graph = GraphStructure()
+    graph.V, graph.E = V, E
+    monkeypatch.chdir(str(tmp_path))
+    (tmp_path / "data").mkdir()
+    graph.export()
+    out = capsys.readouterr().out
+    # the message used to refer to CwnBase.install_cwn(), which does not exist
+    assert "install_cwn" not in out
+    assert 'CwnImage.load("data/cwn_graph.pyobj")' in out
+    assert CwnImage.load("data/cwn_graph.pyobj").V == V
