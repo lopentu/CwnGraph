@@ -1,11 +1,11 @@
 name: Manifest sync
 
-# CwnGraph 0.5.0 and later download etc/manifest.json from master, but 0.4.x
+# CwnGraph 0.5.0 and later download etc/manifest.json from main, but 0.4.x
 # and earlier download it from develop. Fail when the two copies differ, so
 # that old installations keep seeing the same images.
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths: [etc/manifest.json, .github/workflows/manifest-sync.yml]
   pull_request:
     paths: [etc/manifest.json, .github/workflows/manifest-sync.yml]
