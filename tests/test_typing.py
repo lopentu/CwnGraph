@@ -1,6 +1,9 @@
 import importlib
+from pathlib import Path
 
 import pytest
+
+import CwnGraph
 
 # Every module except helper_CwnGraphUtils, a script that reads
 # cwn_graph.pyobj from the working directory when it is imported.
@@ -26,3 +29,8 @@ def test_module_imports(module):
     # at import time, so they must be valid on every supported version.
     importlib.import_module(module)
 
+
+def test_package_has_py_typed_marker():
+    # PEP 561. Run against the installed wheel by
+    # .github/scripts/test-installed-wheel.sh, this checks the wheel.
+    assert (Path(CwnGraph.__file__).parent / "py.typed").is_file()
