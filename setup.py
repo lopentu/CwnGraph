@@ -9,5 +9,6 @@ setup(
     setup_requires=["wheel"],
     install_requires=["gdown>=4.4.0", "requests", "nltk"],
     description="A CWN Python binding with graph structure",
-    long_description="A CWN Python binding with graph structure"
+    long_description="A CWN Python binding with graph structure",
+    long_description_content_type="text/plain",
 )
