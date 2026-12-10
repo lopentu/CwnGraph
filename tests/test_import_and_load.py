@@ -111,10 +111,18 @@ def test_cwn_types_attribute_is_the_subpackage():
     namespace = {}
     exec("from CwnGraph import *", namespace)
     assert namespace["cwn_types"] is sys.modules["CwnGraph.cwn_types"]
-    # the other names that the star import has always exported remain
-    for name in ("cwn_node_types", "cwn_relation_types", "labels",
-                 "CwnImage", "CwnSense", "csg", "cwn_pos_labels", "io"):
-        assert name in namespace, name
+    # the star import exports the same names as before the fix
+    del namespace["__builtins__"]
+    assert sorted(namespace) == [
+        "CWN_Graph", "CwnBase", "CwnCheckerSuggestion", "CwnFacet",
+        "CwnGlyph", "CwnGraphUtils", "CwnIdNotFoundError", "CwnImage",
+        "CwnLemma", "CwnNode", "CwnRelation", "CwnRelationType", "CwnSense",
+        "CwnSynset", "GraphStructure", "Path", "PwnSynset", "SuggestionData",
+        "cache_dir", "csg", "cwn_base", "cwn_graph", "cwn_graph_utils",
+        "cwn_node_types", "cwn_pos_labels", "cwn_relation_labels",
+        "cwn_relation_types", "cwn_sql_template", "cwn_stat", "cwn_types",
+        "cwnio", "download", "io", "labels", "list_images", "manifest_path",
+        "update_manifest"]
 
 
 def test_load_returns_a_cwn_image_also_on_cwn_base(image_file, no_manifest):

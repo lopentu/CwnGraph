@@ -4,12 +4,17 @@ from .cwn_base import CwnBase as CwnBase, CwnImage as CwnImage
 from .cwn_graph import CWN_Graph as CWN_Graph
 from . import cwnio as io
 from .cwn_graph_utils import CwnGraphUtils as CwnGraphUtils
+from . import cwn_types as _cwn_types
 from .cwn_types import *
-# The star import also copies the name cwn_types, which in the subpackage
-# CwnGraph.cwn_types is its submodule CwnGraph.cwn_types.cwn_types, and so
-# replaces the subpackage attribute. Bind the name to the subpackage again.
-import sys as _sys
-cwn_types = _sys.modules[__name__ + ".cwn_types"]
+import typing as _typing
+if not _typing.TYPE_CHECKING:
+    # The star import also copies the name cwn_types, which in the
+    # subpackage CwnGraph.cwn_types is its submodule
+    # CwnGraph.cwn_types.cwn_types, and so replaces the subpackage
+    # attribute. Bind the name to the subpackage again. Type checkers
+    # already resolve CwnGraph.cwn_types to the subpackage, and an
+    # assignment would make them see a variable instead.
+    cwn_types = _cwn_types
 from .download import update_manifest as update_manifest, list_images as list_images
 
 #
