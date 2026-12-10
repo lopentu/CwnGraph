@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name='CwnGraph',
-    version='0.5.0',
+    version='0.6.0',
     packages=find_packages(),
     # PEP 561: the package ships inline type annotations
     package_data={"CwnGraph": ["py.typed"]},
