@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 import logging
 import pdb
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Optional, Sequence, Union
 from .cwn_sql_template import *
 from .cwn_types import CwnRelationType
 from .cwn_types.cwn_types import EdgeData, EdgeDict, NodeData, NodeDict
@@ -398,23 +398,25 @@ class CWN_Graph:
             self.logger.info("Duplicate edge: %s - %s" % (from_id, to_id))
 
 
-    def select_query(self, sqlcmd: str) -> List[Any]:
-        return self.cur.execute(sqlcmd).fetchall()
+    def select_query(self, sqlcmd: str,
+                     params: Sequence[Any] = ()) -> List[Any]:
+        return self.cur.execute(sqlcmd, params).fetchall()
     
     def resolve_lemma(self, lemma: str,
                       lemma_sno: Optional[Union[str, int]]) -> Optional[str]:
+        # The values are passed as parameters, so that quotes in a lemma
+        # cannot break the query. The sense number used to be inserted as
+        # a numeric literal, so it is passed as an integer.
         if lemma_sno:
-            sql_command = f"""
-            SELECT lemma_id FROM cwn_lemma
-            WHERE lemma_type == "{lemma}" AND lemma_sno == {lemma_sno}
-            """
+            rows = self.select_query(
+                "SELECT lemma_id FROM cwn_lemma"
+                " WHERE lemma_type == ? AND lemma_sno == ?",
+                (lemma, int(lemma_sno)))
         else:
-            sql_command = f"""
-            SELECT lemma_id FROM cwn_lemma
-            WHERE lemma_type == "{lemma}"
-            """
-        
-        rows = self.select_query(sql_command)
+            rows = self.select_query(
+                "SELECT lemma_id FROM cwn_lemma WHERE lemma_type == ?",
+                (lemma,))
+
         if not rows:
             return None
 
@@ -431,6 +433,11 @@ class CWN_Graph:
             return lemma_id
         
         if lemma_id is None:
+            # The callers join the word with cwn_lemma.lemma_type, so
+            # lemma_id is None only if no lemma is spelled exactly like
+            # the word, and looking the whole word up again would fail.
+            # A final digit is read as a sense number; any other final
+            # character is dropped.
             if lemma[-1] in "0123456789":
                 lemma_id = self.resolve_lemma(lemma[:-1], lemma[-1])
             else:
