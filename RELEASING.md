@@ -24,7 +24,7 @@ be stored. PyPI also receives digital attestations of the published files.
 2. Tag the merge commit with `v` followed by the version, and push the tag:
 
    ```bash
-   git switch master && git pull
+   git switch main && git pull
    git tag -a v0.5.0 -m "CwnGraph 0.5.0"
    git push origin v0.5.0
    ```
