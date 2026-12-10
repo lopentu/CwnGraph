@@ -37,12 +37,12 @@ class CwnImage(CwnGraphUtils):
             The path of an image file, or a tag listed in the manifest
             (e.g. ``"latest"``, ``"beta"``, ``"v.2022.08.01"``). A path
             object or a string naming an existing file is loaded
-            directly, without reading or downloading the manifest; the
-            manifest is consulted only for other values.
+            directly, without reading or downloading the manifest, even
+            if the string is also a tag; the manifest is consulted only
+            for other values.
         """
         is_path = isinstance(img_path_or_tag, os.PathLike) or (
             isinstance(img_path_or_tag, str)
-            and img_path_or_tag != "latest"
             and os.path.isfile(img_path_or_tag))
         if is_path:
             image_path = img_path_or_tag

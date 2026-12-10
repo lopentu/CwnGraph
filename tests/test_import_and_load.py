@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -60,6 +61,14 @@ def test_load_path_does_not_use_manifest(image_file, no_manifest):
 def test_load_path_object_does_not_use_manifest(image_file, no_manifest):
     img = CwnImage.load(Path(str(image_file)))
     assert img.meta == {"label": "test"}
+
+
+def test_load_existing_file_wins_over_tag(image_file, no_manifest,
+                                          monkeypatch):
+    monkeypatch.chdir(str(image_file.parent))
+    for name in ("latest", "beta"):
+        shutil.copyfile(image_file.name, name)
+        assert CwnImage.load(name).meta == {"label": "test"}
 
 
 def test_load_missing_path_object(tmp_path, no_manifest):
