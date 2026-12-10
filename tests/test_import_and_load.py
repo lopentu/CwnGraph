@@ -100,3 +100,58 @@ def test_manifest_url_reads_main():
     from CwnGraph import download
     assert download.MANIFEST_URL == (
         "https://raw.githubusercontent.com/lopentu/CwnGraph/main/etc/manifest.json")
+
+
+def test_cwn_types_attribute_is_the_subpackage():
+    import sys
+    # the star import of CwnGraph.cwn_types used to replace this attribute
+    # with the submodule CwnGraph.cwn_types.cwn_types
+    assert CwnGraph.cwn_types is sys.modules["CwnGraph.cwn_types"]
+    assert CwnGraph.cwn_types.CwnSense is CwnGraph.CwnSense
+    namespace = {}
+    exec("from CwnGraph import *", namespace)
+    assert namespace["cwn_types"] is sys.modules["CwnGraph.cwn_types"]
+    # the star import exports the same names as before the fix
+    del namespace["__builtins__"]
+    assert sorted(namespace) == [
+        "CWN_Graph", "CwnBase", "CwnCheckerSuggestion", "CwnFacet",
+        "CwnGlyph", "CwnGraphUtils", "CwnIdNotFoundError", "CwnImage",
+        "CwnLemma", "CwnNode", "CwnRelation", "CwnRelationType", "CwnSense",
+        "CwnSynset", "GraphStructure", "Path", "PwnSynset", "SuggestionData",
+        "cache_dir", "csg", "cwn_base", "cwn_graph", "cwn_graph_utils",
+        "cwn_node_types", "cwn_pos_labels", "cwn_relation_labels",
+        "cwn_relation_types", "cwn_sql_template", "cwn_stat", "cwn_types",
+        "cwnio", "download", "io", "labels", "list_images", "manifest_path",
+        "update_manifest"]
+
+
+def test_load_returns_a_cwn_image_also_on_cwn_base(image_file, no_manifest):
+    # CwnBase holds only the base image and its constructor takes no
+    # arguments, so other images loaded through it are plain CwnImages
+    img = cwn_base.CwnBase.load(str(image_file))
+    assert type(img) is CwnImage
+    assert img.meta == {"label": "test"}
+
+
+def test_to_graphviz_reports_its_node_limit():
+    V = {"%08d" % i: {"node_type": "sense", "def": "d"} for i in range(81)}
+    # the message used to give the limit as 50
+    with pytest.raises(ValueError, match=r"\(81>80\)"):
+        CwnImage(V, {}, {}).to_graphviz()
+
+
+def test_export_names_the_file_and_how_to_load_it(graph_data, tmp_path,
+                                                 monkeypatch, capsys,
+                                                 no_manifest):
+    from CwnGraph.cwn_types import GraphStructure
+    V, E = graph_data
+    graph = GraphStructure()
+    graph.V, graph.E = V, E
+    monkeypatch.chdir(str(tmp_path))
+    (tmp_path / "data").mkdir()
+    graph.export()
+    out = capsys.readouterr().out
+    # the message used to refer to CwnBase.install_cwn(), which does not exist
+    assert "install_cwn" not in out
+    assert 'CwnImage.load("data/cwn_graph.pyobj")' in out
+    assert CwnImage.load("data/cwn_graph.pyobj").V == V

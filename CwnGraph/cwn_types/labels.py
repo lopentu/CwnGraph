@@ -1,4 +1,8 @@
-cwn_relation_labels = dict(
+from __future__ import annotations
+
+from typing import Dict, List
+
+cwn_relation_labels: Dict[str, str] = dict(
     holonym = "整體詞",
     antonym = "反義詞",
     meronym = "部分詞",
@@ -10,7 +14,7 @@ cwn_relation_labels = dict(
     synonym = "同義詞",
     varword = "異體詞")
   
-pos_label_data = [
+pos_label_data: List[Dict[str, str]] = [
     { "pos" : "A", "label" : "非謂形容詞" },
     { "pos" : "Caa", "label" : "對等連接詞" },
     { "pos" : "Cab", "label" : "連接詞" },
@@ -60,4 +64,4 @@ pos_label_data = [
     { "pos" : "VL", "label" : "狀態謂賓動詞" },
 ]
 
-cwn_pos_labels = {x["pos"]: x["label"] for x in pos_label_data}
+cwn_pos_labels: Dict[str, str] = {x["pos"]: x["label"] for x in pos_label_data}

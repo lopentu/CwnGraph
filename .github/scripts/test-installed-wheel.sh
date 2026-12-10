@@ -15,6 +15,8 @@ uv pip install --quiet --python .venv "$repo"/dist/*.whl pytest
 import pathlib
 import CwnGraph
 assert "site-packages" in pathlib.Path(CwnGraph.__file__).parts, CwnGraph.__file__
+# PEP 561 marker; the wheel is built from the sdist, so this covers both
+assert (pathlib.Path(CwnGraph.__file__).parent / "py.typed").is_file(), "py.typed is missing"
 print("testing", CwnGraph.__file__)
 PY
 .venv/bin/python -m pytest -p no:cacheprovider

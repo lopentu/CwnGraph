@@ -1,2 +1,4 @@
 include pytest.ini
 recursive-include tests *.py
+include mypy.ini
+include CwnGraph/py.typed
