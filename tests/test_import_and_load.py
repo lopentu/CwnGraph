@@ -1,0 +1,87 @@
+import os
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+import pytest
+
+import CwnGraph
+from CwnGraph import CwnImage
+from CwnGraph import cwn_base
+
+
+def test_import_has_no_side_effects(tmp_path):
+    """Importing CwnGraph neither touches ~/.cwn_graph nor uses the network."""
+    code = textwrap.dedent("""
+        import socket
+        def no_network(*args, **kwargs):
+            raise AssertionError("network access during import")
+        socket.socket.connect = no_network
+        socket.socket.connect_ex = no_network
+        socket.create_connection = no_network
+        socket.getaddrinfo = no_network
+        import CwnGraph
+        from pathlib import Path
+        assert not Path("~/.cwn_graph").expanduser().exists()
+        print("ok")
+    """)
+    env = dict(os.environ, HOME=str(tmp_path), USERPROFILE=str(tmp_path))
+    out = subprocess.run([sys.executable, "-c", code], env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                         universal_newlines=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "ok"
+    assert not (tmp_path / ".cwn_graph").exists()
+
+
+@pytest.fixture
+def image_file(tmp_path, graph_data):
+    V, E = graph_data
+    path = tmp_path / "test-image.pyobj"
+    CwnImage(V, E, {"label": "test"}).save(str(path))
+    return path
+
+
+@pytest.fixture
+def no_manifest(monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("the manifest must not be consulted")
+    monkeypatch.setattr(cwn_base, "get_manifest", fail)
+    monkeypatch.setattr(cwn_base, "ensure_image", fail)
+
+
+def test_load_path_does_not_use_manifest(image_file, no_manifest):
+    img = CwnImage.load(str(image_file))
+    assert img.meta == {"label": "test"}
+    assert len(img.find_all_senses("電腦")) == 4
+
+
+def test_load_path_object_does_not_use_manifest(image_file, no_manifest):
+    img = CwnImage.load(Path(str(image_file)))
+    assert img.meta == {"label": "test"}
+
+
+def test_load_missing_path_object(tmp_path, no_manifest):
+    with pytest.raises(FileNotFoundError):
+        CwnImage.load(tmp_path / "missing.pyobj")
+
+
+def test_load_tag_uses_manifest(image_file, monkeypatch):
+    manifest = {"images": [{"tag": "v.test", "file": "x.pyobj"},
+                           {"tag": "other", "file": "y.pyobj"}]}
+    requested = []
+
+    def ensure_image(tag):
+        requested.append(tag)
+        return image_file
+
+    monkeypatch.setattr(cwn_base, "get_manifest", lambda: manifest)
+    monkeypatch.setattr(cwn_base, "ensure_image", ensure_image)
+    assert CwnImage.load("other").meta == {"label": "test"}
+    assert CwnImage.load("latest").meta == {"label": "test"}
+    assert requested == ["other", "v.test"]
+
+
+def test_module_attributes_kept():
+    assert CwnGraph.manifest_path == CwnGraph.cache_dir / "manifest.json"

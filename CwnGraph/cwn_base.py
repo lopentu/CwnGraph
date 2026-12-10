@@ -1,3 +1,4 @@
+import os
 import pickle
 from shutil import copyfile
 from pathlib import Path
@@ -28,20 +29,37 @@ class CwnImage(CwnGraphUtils):
 
     @classmethod
     def load(cls, img_path_or_tag:str):
-        # FIX THIS: CwnImage.load() is unnecessarily coupled with manifest
-        manifest = get_manifest()
-        tags = [x["tag"] for x in manifest["images"]]
+        """Load a CWN image from a file path or an image tag.
 
-        if not tags:
-            raise ValueError("Something is wrong. There is no image in the manifest.")
-
-        if img_path_or_tag == "latest":
-            img_path_or_tag = tags[0]
-        
-        if img_path_or_tag in tags:
-            image_path = ensure_image(img_path_or_tag)            
-        else:
+        Parameters
+        ----------
+        img_path_or_tag : str or os.PathLike
+            The path of an image file, or a tag listed in the manifest
+            (e.g. ``"latest"``, ``"beta"``, ``"v.2022.08.01"``). A path
+            object or a string naming an existing file is loaded
+            directly, without reading or downloading the manifest; the
+            manifest is consulted only for other values.
+        """
+        is_path = isinstance(img_path_or_tag, os.PathLike) or (
+            isinstance(img_path_or_tag, str)
+            and img_path_or_tag != "latest"
+            and os.path.isfile(img_path_or_tag))
+        if is_path:
             image_path = img_path_or_tag
+        else:
+            manifest = get_manifest()
+            tags = [x["tag"] for x in manifest["images"]]
+
+            if not tags:
+                raise ValueError("Something is wrong. There is no image in the manifest.")
+
+            if img_path_or_tag == "latest":
+                img_path_or_tag = tags[0]
+
+            if img_path_or_tag in tags:
+                image_path = ensure_image(img_path_or_tag)
+            else:
+                image_path = img_path_or_tag
 
         V, E, meta = load_cwn_image(image_path)
         inst = CwnImage(V, E, meta)
@@ -133,7 +151,6 @@ class CwnBase(CwnImage):
     """The base cwn reference data.
     """
     def __init__(self):
-        manifest = get_manifest()
         image_path = ensure_image("base")
         V, E, meta = load_cwn_image(image_path)
         super(CwnBase, self).__init__(V, E, meta)            

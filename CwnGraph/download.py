@@ -14,7 +14,9 @@ def update_manifest(manifest_in=None):
     print("updating manifest...")
     
     if not manifest_in:    
-        manifest = requests.get(MANIFEST_URL).json()
+        resp = requests.get(MANIFEST_URL, timeout=60)
+        resp.raise_for_status()
+        manifest = resp.json()
     else:
         with open(manifest_in, "r", encoding="UTF-8") as fin:
             import json

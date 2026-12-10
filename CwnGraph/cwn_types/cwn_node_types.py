@@ -225,7 +225,7 @@ class CwnSense(CwnNode):
     @classmethod
     def create(cls, cgu, 
             sense_id: str, pos: str, definition: str, 
-            examples: List[str]=[], domain: str="", 
+            examples: List[str]=None, domain: str="", 
             supplementary: str="",
             auto_pad_id=True):
         
@@ -239,7 +239,7 @@ class CwnSense(CwnNode):
         inst = CwnSense(sense_id, cgu)
         inst.pos = pos
         inst.definition = definition
-        inst.examples = examples
+        inst.examples = examples if examples is not None else []
         inst.domain = domain
         inst.supplementary = supplementary
         return inst
@@ -476,12 +476,12 @@ class CwnSynset(CwnNode):
     @classmethod
     def create(cls, cgu, 
             synset_id, pos: str, gloss: str, 
-            examples: List[str]=[],
+            examples: List[str]=None,
             pwn_word: str="", pwn_id: str=""):
         inst = CwnSynset(synset_id, cgu)
         inst.pos = pos
         inst.gloss = gloss
-        inst.examples = examples
+        inst.examples = examples if examples is not None else []
         inst.pwn_word = pwn_word
         inst.pwn_id = pwn_id        
         return inst
