@@ -123,3 +123,10 @@ def test_load_returns_a_cwn_image_also_on_cwn_base(image_file, no_manifest):
     img = cwn_base.CwnBase.load(str(image_file))
     assert type(img) is CwnImage
     assert img.meta == {"label": "test"}
+
+
+def test_to_graphviz_reports_its_node_limit():
+    V = {"%08d" % i: {"node_type": "sense", "def": "d"} for i in range(81)}
+    # the message used to give the limit as 50
+    with pytest.raises(ValueError, match=r"\(81>80\)"):
+        CwnImage(V, {}, {}).to_graphviz()

@@ -114,7 +114,7 @@ class CwnImage(CwnGraphUtils):
             ndata.get("node_type") != "lemma"]
 
         if len(drawn_nodes) > 80 and not force_large:
-            raise ValueError(f"The image contains too many nodes ({len(drawn_nodes)}>50). " 
+            raise ValueError(f"The image contains too many nodes ({len(drawn_nodes)}>80). " 
                              "The resulting graph will be too complicated. "
                              "Set `force_large=True` to override")
         
