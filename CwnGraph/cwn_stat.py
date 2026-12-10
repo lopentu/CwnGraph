@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+from typing import Dict
 from CwnGraph.cwn_graph_utils import CwnGraphUtils
 from CwnGraph.cwn_types.cwn_relation_types import CwnRelationType
 from .cwn_types import CwnSense, CwnLemma
@@ -6,7 +9,7 @@ try:
 except ImportError:
     tqdm = lambda x: x
     
-def simple_statistics(cgu: CwnGraphUtils, include_all=True):
+def simple_statistics(cgu: CwnGraphUtils, include_all: bool=True) -> Dict[str, int]:
     n_lemma = 0
     n_sense = 0
     n_examples = 0

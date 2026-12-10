@@ -1,21 +1,36 @@
+from __future__ import annotations
+
 import pdb
 import re
 from itertools import chain, groupby
+from typing import (
+    Any, Callable, Collection, Dict, Hashable, Iterable, Iterator, List,
+    Optional, Set, Tuple, TypeVar, Union)
 from .cwn_types import *
+from .cwn_types.cwn_types import EdgeData, EdgeDict, EdgeId, MetaDict, NodeData, NodeDict
+
+_K = TypeVar("_K")
+_H = TypeVar("_H", bound=Hashable)
+
+# The lemma index maps a lemma string, with one trailing newline removed, to
+# the IDs of the lemma nodes having that string; the glyph index maps a glyph
+# to the ID of the first glyph node having it.
+_LemmaIndex = Dict[str, List[str]]
+_GlyphIndex = Dict[Any, str]
 
 
 # characters that are special in a regular expression without the VERBOSE flag
 _REGEX_SPECIAL_CHARS = frozenset("\\.^$*+?{}[]|()\n")
 
 
-def _lemma_index_key(lemma):
+def _lemma_index_key(lemma: str) -> str:
     """The lemma index key: ``lemma`` with one trailing newline removed."""
     if lemma.endswith("\n"):
         return lemma[:-1]
     return lemma
 
 
-def _anchored_literal(pattern):
+def _anchored_literal(pattern: object) -> Optional[str]:
     """Return ``X`` if ``pattern`` is ``^X$`` with no special characters in
     ``X``, and None otherwise."""
     if not isinstance(pattern, str) or len(pattern) < 2:
@@ -32,22 +47,29 @@ class CwnGraphUtils(GraphStructure):
     """cwn data as graph (vertices and edges)
     """
 
-    def __init__(self, V, E, meta=None):
+    # (V, len(V), (lemma_index, glyph_index)), set by _node_lookup_index
+    _lookup_index: Optional[Tuple[NodeDict, int, Tuple[_LemmaIndex, _GlyphIndex]]]
+
+    def __init__(self, V: NodeDict, E: EdgeDict,
+                 meta: Optional[MetaDict] = None) -> None:
         super(CwnGraphUtils, self).__init__()
         self.V = V
         self.E = E
-        self.meta = meta if meta is not None else {}
-        self.edge_src_index = self.build_index(E.keys(), lambda x: x[0])
-        self.edge_tgt_index = self.build_index(E.keys(), lambda x: x[1])
+        self.meta: MetaDict = meta if meta is not None else {}
+        self.edge_src_index: Dict[str, List[EdgeId]] = \
+            self.build_index(E.keys(), lambda x: x[0])
+        self.edge_tgt_index: Dict[str, List[EdgeId]] = \
+            self.build_index(E.keys(), lambda x: x[1])
 
-    def build_index(self, data, keyfunc):
-        idx = {}
+    def build_index(self, data: Iterable[_K],
+                    keyfunc: Callable[[_K], _H]) -> Dict[_H, List[_K]]:
+        idx: Dict[_H, List[_K]] = {}
         for k in data:
             idx_key = keyfunc(k)
             idx.setdefault(idx_key, []).append(k)
         return idx
 
-    def _node_lookup_index(self):
+    def _node_lookup_index(self) -> Tuple[_LemmaIndex, _GlyphIndex]:
         """Return the lazily built indexes used by the exact lookups.
 
         The indexes are built on first use and rebuilt when ``self.V`` is
@@ -63,13 +85,14 @@ class CwnGraphUtils(GraphStructure):
             ``glyph_index`` maps a glyph string to the ID of the first glyph
             node having that string.
         """
-        cached = getattr(self, "_lookup_index", None)
+        cached: Optional[Tuple[NodeDict, int, Tuple[_LemmaIndex, _GlyphIndex]]] = \
+            getattr(self, "_lookup_index", None)
         if (cached is not None and cached[0] is self.V
                 and cached[1] == len(self.V)):
             return cached[2]
 
-        lemma_index = {}
-        glyph_index = {}
+        lemma_index: _LemmaIndex = {}
+        glyph_index: _GlyphIndex = {}
         for v, vdata in self.V.items():
             node_type = vdata.get("node_type")
             if node_type == "lemma":
@@ -88,7 +111,7 @@ class CwnGraphUtils(GraphStructure):
         self._lookup_index = (self.V, len(self.V), index)
         return index
 
-    def clear_lookup_index(self):
+    def clear_lookup_index(self) -> None:
         """Discard the indexes used by :meth:`find_lemma`,
         :meth:`find_all_senses` and :meth:`find_glyph`.
 
@@ -97,7 +120,7 @@ class CwnGraphUtils(GraphStructure):
         """
         self._lookup_index = None
 
-    def find_glyph(self, instr):
+    def find_glyph(self, instr: str) -> Optional[str]:
         """Find the glyph node whose glyph is exactly ``instr``.
 
         Parameters
@@ -116,7 +139,7 @@ class CwnGraphUtils(GraphStructure):
         except TypeError:
             return None
 
-    def find_lemma(self, instr_regex):
+    def find_lemma(self, instr_regex: str) -> List[CwnLemma]:
         """Find lemmas matching search pattern.
 
         Parameters
@@ -147,7 +170,7 @@ class CwnGraphUtils(GraphStructure):
                    ret.append(CwnLemma(v, self))
         return ret
 
-    def find_all_senses(self, lemma):
+    def find_all_senses(self, lemma: str) -> List[CwnSense]:
         """Find all senses of the lemmas spelled exactly ``lemma``.
 
         Unlike :meth:`find_lemma`, ``lemma`` is a word, not a pattern:
@@ -168,12 +191,13 @@ class CwnGraphUtils(GraphStructure):
             lemma = str(lemma)
         lemma_index, _ = self._node_lookup_index()
         lemma_ids = lemma_index.get(_lemma_index_key(lemma), [])
-        sense_iter = (CwnLemma(v, self).senses for v in lemma_ids
-                      if self.V.get(v, {}).get("lemma") == lemma)
-        sense_iter = chain.from_iterable(sense_iter)
+        sense_lists = (CwnLemma(v, self).senses for v in lemma_ids
+                       if self.V.get(v, {}).get("lemma") == lemma)
+        sense_iter = chain.from_iterable(sense_lists)
         return list(sense_iter)
 
-    def find_senses(self, lemma="", pos="", definition="", examples=""):
+    def find_senses(self, lemma: str = "", pos: str = "", definition: str = "",
+                    examples: str = "") -> List[CwnSense]:
         """Find senses with lemmas, definitions, or examples matching
         search patterns.
 
@@ -226,7 +250,7 @@ class CwnGraphUtils(GraphStructure):
                 sense_list.append(sense_x)
         return sense_list
 
-    def senses(self):
+    def senses(self) -> Iterator[CwnSense]:
         sense_iter = filter(lambda x: x[1].get("node_type", "") == "sense",
                         self.V.items())
         for sense_id, sense_data in sense_iter:
@@ -235,7 +259,7 @@ class CwnGraphUtils(GraphStructure):
             except Exception as ex:
                 print(ex)
 
-    def find_edges(self, node_id, is_directed=True):
+    def find_edges(self, node_id: str, is_directed: bool = True) -> List[CwnRelation]:
         ret = []
 
         for e in self.edge_src_index.get(node_id, []):
@@ -246,7 +270,9 @@ class CwnGraphUtils(GraphStructure):
 
         return ret
 
-    def subgraph(self, node_ids, meta=None, include_lemma=True, include_synset=True):
+    def subgraph(self, node_ids: Collection[str], meta: Optional[MetaDict] = None,
+                 include_lemma: bool = True, include_synset: bool = True
+                 ) -> Tuple[NodeDict, EdgeDict, MetaDict]:
         meta = meta if meta is not None else {}
         sV = {nid: self.V[nid] for nid in node_ids}
         sE = {eid: self.E[eid] for eid in self.E
@@ -254,7 +280,7 @@ class CwnGraphUtils(GraphStructure):
                  eid[1] in node_ids}
         
         ## make sure all sense node also has its lemma node
-        to_add_nodes = {}
+        to_add_nodes: NodeDict = {}
         for nid, ndata in sV.items():
             if ndata["node_type"] != "sense":
                 continue
@@ -275,12 +301,12 @@ class CwnGraphUtils(GraphStructure):
 
         return (sV, sE, {"label": "subgraph", **meta})
 
-    def connected(self, node_id, is_directed=False,
-            max_conn=1000, max_depth=-1, lemma_guard=True, 
-            include_upper_relations=True,
-            include_lower_relations=True,
-            include_synonym=True,
-            include_facets=False):
+    def connected(self, node_id: str, is_directed: bool=False,
+            max_conn: int=1000, max_depth: int=-1, lemma_guard: bool=True, 
+            include_upper_relations: bool=True,
+            include_lower_relations: bool=True,
+            include_synonym: bool=True,
+            include_facets: bool=False) -> Set[str]:
         '''
         connected(self, node_id, is_directed=False,
             max_conn=1000, max_depth=-1, lemma_guard=True)
@@ -296,7 +322,7 @@ class CwnGraphUtils(GraphStructure):
         '''
 
         ret = set([node_id])
-        visited = set()
+        visited: Set[str] = set()
         buf = [(node_id, 0)]
         is_directed = is_directed or include_upper_relations or include_lower_relations
 
@@ -345,10 +371,11 @@ class CwnGraphUtils(GraphStructure):
                 break
         return ret
 
-    def find_shortest_path(self, src_id, tgt_id, is_directed=True):
+    def find_shortest_path(self, src_id: str, tgt_id: str,
+                           is_directed: bool = True) -> List[str]:
         buf = [(src_id, 0)]
-        backtrace = {}
-        visited = set()
+        backtrace: Dict[str, Tuple[str, int]] = {}
+        visited: Set[str] = set()
         is_found = False
 
         while buf:
@@ -388,33 +415,33 @@ class CwnGraphUtils(GraphStructure):
             trace = trace[::-1]
         return trace
 
-    def has_id(self, node_id):
+    def has_id(self, node_id: Union[str, EdgeId]) -> bool:
         return node_id in self.V or node_id in self.E
 
-    def get_node_data(self, node_id):
+    def get_node_data(self, node_id: str) -> NodeData:
         return self.V.get(node_id, {})
 
-    def get_edge_data(self, edge_id):
+    def get_edge_data(self, edge_id: EdgeId) -> EdgeData:
         return self.E.get(edge_id, {})
 
-    def from_sense_id(self, sense_id):
+    def from_sense_id(self, sense_id: str) -> CwnSense:
         return CwnSense(sense_id, self)
 
-    def get_all_lemmas(self):
+    def get_all_lemmas(self) -> Dict[str, List[CwnLemma]]:
         lemmas = [CwnLemma(nid, self) for nid, ndata in self.V.items()
                     if ndata["node_type"] == "lemma"]
         lemmas = sorted(lemmas, key=lambda x: (x.lemma, x.lemma_sno or 0))
-        lemma_groups = groupby(lemmas, key=lambda x: x.lemma)
+        lemma_group_iter = groupby(lemmas, key=lambda x: x.lemma)
         lemma_groups = {grp_key: list(grp_iter)
-            for grp_key, grp_iter in lemma_groups if grp_key}
+            for grp_key, grp_iter in lemma_group_iter if grp_key}
         return lemma_groups
 
-    def get_all_senses(self):
+    def get_all_senses(self) -> List[CwnSense]:
         senses = [CwnSense(nid, self) for nid, ndata in self.V.items()
                     if ndata["node_type"] == "sense"]
         return senses
 
-    def get_all_synsets(self):
+    def get_all_synsets(self) -> List[CwnSynset]:
         synsets = [CwnSynset(nid, self) for nid, ndata in self.V.items()
                     if ndata["node_type"] == "synset"]
         return synsets

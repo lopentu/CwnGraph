@@ -40,6 +40,22 @@ jobs:
       - run: uv pip install -e . pytest
       - run: python -m pytest -p no:cacheprovider
 
+  typecheck:
+    name: type check (mypy --strict)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.8"
+          python-version: "3.14"
+          activate-environment: true
+      - run: uv pip install -e . mypy==2.4.1 types-requests==2.33.0.20261030
+      # The options and the checked files are in mypy.ini.
+      - run: mypy
+
   build:
     name: build and test the distributions
     runs-on: ubuntu-latest

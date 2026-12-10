@@ -1,21 +1,25 @@
+from __future__ import annotations
+
 import sqlite3
 import logging
 import pdb
+from typing import Any, Dict, List, Optional, Union
 from .cwn_sql_template import *
 from .cwn_types import CwnRelationType
+from .cwn_types.cwn_types import EdgeData, EdgeDict, NodeData, NodeDict
 
 class CWN_Graph:
-    def __init__(self, dbconn):
-        self.logger = logging.getLogger("CwnGraph.cwn_graph")
+    def __init__(self, dbconn: sqlite3.Connection) -> None:
+        self.logger: logging.Logger = logging.getLogger("CwnGraph.cwn_graph")
         self.logger.setLevel(logging.INFO)
-        self.cur = dbconn.cursor()
-        self.V = {}
-        self.E = {}
-        self.glyph = {}
+        self.cur: sqlite3.Cursor = dbconn.cursor()
+        self.V: NodeDict = {}
+        self.E: EdgeDict = {}
+        self.glyph: Dict[str, str] = {}
         self.import_nodes()
         self.import_edges()
     
-    def normalize_cwnid(self, cwnid):
+    def normalize_cwnid(self, cwnid: str) -> str:
         """why normalizing cwn_id??
         """
         if cwnid.startswith("syn") or \
@@ -32,7 +36,7 @@ class CWN_Graph:
         
         return cwnid
 
-    def import_nodes(self):
+    def import_nodes(self) -> None:
         self.import_node_cwn_glyph()
         self.import_node_cwn_lemma()
         self.import_node_cwn_sense()
@@ -42,7 +46,7 @@ class CWN_Graph:
         
         print("V cardinality: %d " % (len(self.V),))
 
-    def import_edges(self):
+    def import_edges(self) -> None:
         self.import_edge_cwn_lemma()
         self.import_edge_cwn_sense()        
         self.import_edge_cwn_facet()
@@ -61,7 +65,7 @@ class CWN_Graph:
         print("E cardinality: %d " % (len(self.E),))
         return
     
-    def import_node_cwn_glyph(self):
+    def import_node_cwn_glyph(self) -> None:
         print("importing glyph nodes")
         rows = self.select_query("SELECT lemma_type FROM cwn_lemma")
         counter = 0
@@ -84,7 +88,7 @@ class CWN_Graph:
                 self.glyph[gtxt] = gid
                 self.add_node(gid, node_data)
         
-    def import_node_cwn_lemma(self):
+    def import_node_cwn_lemma(self) -> None:
         print("importing lemma nodes")
         rows = self.select_query("SELECT lemma_id, cwn_zhuyin, "
             "lemma_type, lemma_sno FROM cwn_lemma")
@@ -102,7 +106,7 @@ class CWN_Graph:
             }
             self.add_node(node_id, node_data)
 
-    def import_node_cwn_sense(self):
+    def import_node_cwn_sense(self) -> None:
         print("importing sense nodes")
         rows = self.select_query("""
         SELECT sense_id, sense_def, domain_id, 
@@ -114,7 +118,7 @@ class CWN_Graph:
         """
         )
 
-        def pick_pos(poslist):
+        def pick_pos(poslist: str) -> str:
             unique_pos = list(set(poslist.split(",")))
             if len(unique_pos) == 1:
                 return unique_pos[0]
@@ -134,7 +138,7 @@ class CWN_Graph:
                 }
             self.add_node(node_id, node_data)
 
-    def import_node_cwn_synset(self):
+    def import_node_cwn_synset(self) -> None:
         print("importing synset nodes")
 
         rows = self.select_query("""
@@ -152,7 +156,7 @@ class CWN_Graph:
             }
             self.add_node(node_id, node_data)
 
-    def import_node_cwn_pwnoffset(self):
+    def import_node_cwn_pwnoffset(self) -> None:
         print("importing PWN offsets")
 
         rows = self.select_query("""
@@ -170,7 +174,7 @@ class CWN_Graph:
             }
             self.add_node(node_id, node_data)
 
-    def import_node_cwn_facet(self):
+    def import_node_cwn_facet(self) -> None:
         print("importing facet nodes")
         rows = self.select_query(
                 "SELECT facet_id, facet_def, domain_id, group_concat(pos), "
@@ -180,7 +184,7 @@ class CWN_Graph:
                 "LEFT JOIN cwn_example ON cwn_facet.facet_id == cwn_example.cwn_id "                
                 "GROUP BY facet_id")
             
-        def pick_pos(poslist):
+        def pick_pos(poslist: str) -> str:
             unique_pos = list(set(poslist.split(",")))
             if len(unique_pos) == 1:
                 return unique_pos[0]
@@ -200,7 +204,7 @@ class CWN_Graph:
                 }
             self.add_node(node_id, node_data)
     
-    def import_edge_cwn_lemma(self):
+    def import_edge_cwn_lemma(self) -> None:
         print("importing lemma edges")
         rows = self.select_query(
                 "SELECT lemma_type, lemma_id FROM cwn_lemma "
@@ -218,7 +222,7 @@ class CWN_Graph:
                 gid = self.glyph[gtxt]
                 self.add_edge(gid, r[1], {"edge_type": "has_lemma"})        
 
-    def import_edge_cwn_sense(self):
+    def import_edge_cwn_sense(self) -> None:
         print("importing sense edges")
         rows = self.select_query(
                 "SELECT lemma_id, sense_id FROM cwn_sense "
@@ -226,7 +230,7 @@ class CWN_Graph:
         for r in rows:
             self.add_edge(r[0], r[1], {"edge_type": "has_sense"})        
 
-    def import_edge_cwn_synset(self):
+    def import_edge_cwn_synset(self) -> None:
         print("importing synset edges")
         rows = self.select_query(
                 "SELECT id, member FROM cwn_goodsynset"
@@ -238,7 +242,7 @@ class CWN_Graph:
                 synsetid =  f"syn_{r[0]:06d}"
                 self.add_edge(m.strip(), synsetid, {"edge_type": "is_synset"})
 
-    def import_edge_cwn_pwnoffset(self):
+    def import_edge_cwn_pwnoffset(self) -> None:
         print("importing PWN offset edges")
         rows = self.select_query(
                 "SELECT cwn_id, synset_offset, synset_cwnrel FROM cwn_synset"
@@ -248,7 +252,7 @@ class CWN_Graph:
             rel_type = CwnRelationType.from_zhLabel(r[2]).name
             self.add_edge(r[0], f"pwn_{r[1].strip()}", {"edge_type": rel_type})
 
-    def import_edge_cwn_facet(self):
+    def import_edge_cwn_facet(self) -> None:
         print("importing facet edges")
         rows = self.select_query(
                 "SELECT sense_id, facet_id FROM cwn_facet "
@@ -256,7 +260,7 @@ class CWN_Graph:
         for r in rows:
             self.add_edge(r[0], r[1], {"edge_type": "has_facet"})        
 
-    def import_edge_cwn_antonym(self):
+    def import_edge_cwn_antonym(self) -> None:
         print("importing antonym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -266,7 +270,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "antonym"})        
         
-    def import_edge_cwn_synonym(self):
+    def import_edge_cwn_synonym(self) -> None:
         print("importing synonym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -276,7 +280,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "synonym"})        
     
-    def import_edge_cwn_holo(self):
+    def import_edge_cwn_holo(self) -> None:
         print("importing holonym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -286,7 +290,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "holonym"})        
 
-    def import_edge_cwn_hypo(self):
+    def import_edge_cwn_hypo(self) -> None:
         print("importing hyponym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -296,7 +300,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "hyponym"})        
 
-    def import_edge_cwn_mero(self):
+    def import_edge_cwn_mero(self) -> None:
         print("importing meronym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -306,7 +310,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "meronym"})        
 
-    def import_edge_cwn_nearsyno(self):
+    def import_edge_cwn_nearsyno(self) -> None:
         print("importing nearsynonym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -316,7 +320,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "nearsynonym"})        
             
-    def import_edge_cwn_upword(self):
+    def import_edge_cwn_upword(self) -> None:
         print("importing hypernym edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -326,7 +330,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "hypernym"})        
 
-    def import_edge_varword(self):
+    def import_edge_varword(self) -> None:
         print("importing varwords edges")
         rows = self.select_query(
                self.prepare_relation_sql(
@@ -336,7 +340,7 @@ class CWN_Graph:
             resolved_id = self.resolve_refid(r[1], r[2], r[3])            
             self.add_edge(r[0], resolved_id, {"edge_type": "varword"})        
 
-    def import_edge_cwn_relation(self):
+    def import_edge_cwn_relation(self) -> None:
         print("importing varwords edges")
         rows = self.select_query(cwn_sql_cwn_relation_templ)
         for r in rows:
@@ -345,7 +349,7 @@ class CWN_Graph:
             rel_type = r[2]
             self.add_edge(from_id, to_id, {"edge_type": rel_type})
         
-    def import_edge_relations(self):
+    def import_edge_relations(self) -> None:
         print("importing other relation edges")
         rows = self.select_query(cwn_sql_other_relations)
         for r in rows:
@@ -353,12 +357,12 @@ class CWN_Graph:
             from_cwn_id = r[0]+r[1]+r[2]
             self.add_edge(from_cwn_id, resolved_id, {"edge_type": "varword"})        
 
-    def prepare_relation_sql(self, tbl, wfield):
+    def prepare_relation_sql(self, tbl: str, wfield: str) -> str:
         sql = cwn_sql_relations_templ.format(tbl, wfield)
         return sql
         
 
-    def add_node(self, node_id, node_data):
+    def add_node(self, node_id: str, node_data: NodeData) -> None:
         V = self.V
         if len(node_id) == 0: 
             self.logger.warning("Empty node id: %a" % (node_data, ))
@@ -369,7 +373,8 @@ class CWN_Graph:
         else:
             self.logger.info("Duplicate node id: %s" % (node_id,))
     
-    def add_edge(self, from_id, to_id, edge_data):
+    def add_edge(self, from_id: Optional[str], to_id: Optional[str],
+                 edge_data: EdgeData) -> None:
         V = self.V
         E = self.E
         if not from_id or not to_id: 
@@ -393,10 +398,11 @@ class CWN_Graph:
             self.logger.info("Duplicate edge: %s - %s" % (from_id, to_id))
 
 
-    def select_query(self, sqlcmd):
+    def select_query(self, sqlcmd: str) -> List[Any]:
         return self.cur.execute(sqlcmd).fetchall()
     
-    def resolve_lemma(self, lemma, lemma_sno):
+    def resolve_lemma(self, lemma: str,
+                      lemma_sno: Optional[Union[str, int]]) -> Optional[str]:
         if lemma_sno:
             sql_command = f"""
             SELECT lemma_id FROM cwn_lemma
@@ -414,10 +420,12 @@ class CWN_Graph:
 
         for r in rows:
             # just ignore the rest
-            return r[0]
+            return r[0]  # type: ignore[no-any-return]
+        return None
             
 
-    def resolve_refid(self, lemma_id, ref_id, lemma):
+    def resolve_refid(self, lemma_id: Optional[str], ref_id: Optional[str],
+                      lemma: str) -> Optional[str]:
         # if ref_id is None, lemma_id is in fact cwn_id        
         if ref_id is None:
             return lemma_id
