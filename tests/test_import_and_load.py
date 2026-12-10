@@ -100,3 +100,18 @@ def test_manifest_url_reads_main():
     from CwnGraph import download
     assert download.MANIFEST_URL == (
         "https://raw.githubusercontent.com/lopentu/CwnGraph/main/etc/manifest.json")
+
+
+def test_cwn_types_attribute_is_the_subpackage():
+    import sys
+    # the star import of CwnGraph.cwn_types used to replace this attribute
+    # with the submodule CwnGraph.cwn_types.cwn_types
+    assert CwnGraph.cwn_types is sys.modules["CwnGraph.cwn_types"]
+    assert CwnGraph.cwn_types.CwnSense is CwnGraph.CwnSense
+    namespace = {}
+    exec("from CwnGraph import *", namespace)
+    assert namespace["cwn_types"] is sys.modules["CwnGraph.cwn_types"]
+    # the other names that the star import has always exported remain
+    for name in ("cwn_node_types", "cwn_relation_types", "labels",
+                 "CwnImage", "CwnSense", "csg", "cwn_pos_labels", "io"):
+        assert name in namespace, name
