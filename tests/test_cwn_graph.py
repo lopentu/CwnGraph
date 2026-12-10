@@ -109,3 +109,26 @@ def test_import_edge_cwn_relation_names_its_step(capsys):
     # the step used to print "importing varwords edges"
     assert capsys.readouterr().out == "importing cwn_relation edges\n"
     assert graph.E == {("10000101", "10000201"): {"edge_type": "hypernym"}}
+
+
+def test_relation_words_resolve_through_the_join_and_fallbacks(lemma_db):
+    lemma_db.cur.executescript("""
+        CREATE TABLE cwn_antonym (cwn_id TEXT, antonym_word TEXT,
+                                  ref_id TEXT);
+        INSERT INTO cwn_antonym VALUES
+            ('10000101', 'it''s', '0100'),
+            ('10000102', '電腦2', '0100'),
+            ('10000401', '電腦２', '0200');
+    """)
+    lemma_db.V = {nid: {"node_type": "sense"} for nid in
+                  ("10000101", "10000102", "10000201", "10000401")}
+    lemma_db.import_edge_cwn_antonym()
+    assert lemma_db.E == {
+        # exact match in the join
+        ("10000101", "10000401"): {"edge_type": "antonym"},
+        # no exact match: a final digit is read as the sense number
+        ("10000102", "10000201"): {"edge_type": "antonym"},
+        # no exact match and no final ASCII digit: the last character
+        # (here a full-width digit) is dropped
+        ("10000401", "10000102"): {"edge_type": "antonym"},
+    }
