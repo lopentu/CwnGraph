@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, cast
+from typing import Any, Dict, List, Optional, Union
 import os
 import requests
 import shutil
@@ -51,8 +51,15 @@ def list_images() -> List[str]:
 
 def download_image(google_drive_id: str) -> None:
     import gdown    
-    # without an output argument, gdown returns the name of the file it saved
-    down_file = cast(str, gdown.download(id=google_drive_id, quiet=False))
+    # Without an output argument, gdown returns the name of the file that
+    # it saved, or, in some versions, None if the download failed.
+    down_file = gdown.download(id=google_drive_id, quiet=False)
+    if not isinstance(down_file, str):
+        raise RuntimeError(
+            f"could not download the image from Google Drive "
+            f"(file ID {google_drive_id}); gdown returned {down_file!r}. "
+            "The file may be unavailable or its download quota exceeded; "
+            "try again later.")
     cache_dir = get_cache_dir()
     model_path = cache_dir / down_file
     shutil.move(down_file, model_path)
