@@ -3,8 +3,8 @@ import requests
 import shutil
 
 # CwnGraph 0.4.x and earlier read the manifest from the develop branch, so
-# etc/manifest.json must be kept identical on master and develop (see README).
-MANIFEST_URL = "https://raw.githubusercontent.com/lopentu/CwnGraph/master/etc/manifest.json"
+# etc/manifest.json must be kept identical on main and develop (see README).
+MANIFEST_URL = "https://raw.githubusercontent.com/lopentu/CwnGraph/main/etc/manifest.json"
 
 def get_cache_dir():
     cache_dir = Path("~/.cwn_graph").expanduser()

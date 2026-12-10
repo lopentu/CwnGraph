@@ -96,7 +96,7 @@ def test_module_attributes_kept():
     assert CwnGraph.manifest_path == CwnGraph.cache_dir / "manifest.json"
 
 
-def test_manifest_url_reads_master():
+def test_manifest_url_reads_main():
     from CwnGraph import download
     assert download.MANIFEST_URL == (
-        "https://raw.githubusercontent.com/lopentu/CwnGraph/master/etc/manifest.json")
+        "https://raw.githubusercontent.com/lopentu/CwnGraph/main/etc/manifest.json")
