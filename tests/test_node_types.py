@@ -1,5 +1,5 @@
 from CwnGraph.cwn_graph_utils import CwnGraphUtils
-from CwnGraph.cwn_types import CwnFacet, CwnGlyph, CwnLemma, CwnSense
+from CwnGraph.cwn_types import CwnFacet, CwnGlyph, CwnLemma, CwnSense, PwnSynset
 
 
 def test_lemma_synsets_do_not_replace_senses():
@@ -73,3 +73,28 @@ def test_facet_lemmas_are_the_lemmas_of_its_sense():
     assert [x.id for x in facet.lemmas] == ["100001"]
     assert facet.head_word == "電腦"
     assert repr(facet) == "<CwnFacet[1000010101](電腦): facet>"
+
+
+def test_pwn_synset_neighbours_of_other_types_are_skipped():
+    V = {
+        "pwn_00001": {"node_type": "pwn_synset", "synset_sno": "1",
+                      "synset_word1": "computer"},
+        "100001": {"node_type": "lemma", "lemma": "電腦", "lemma_sno": 1},
+        "10000101": {"node_type": "sense", "pos": "Na", "def": "sense"},
+        "1000010101": {"node_type": "facet", "pos": "Na", "def": "facet"},
+        "syn_000001": {"node_type": "synset", "gloss": "gloss"},
+        "pwn_00002": {"node_type": "pwn_synset", "synset_sno": "2"},
+    }
+    E = {
+        ("100001", "pwn_00001"): {"edge_type": "generic"},
+        ("10000101", "pwn_00001"): {"edge_type": "generic"},
+        ("1000010101", "pwn_00001"): {"edge_type": "hypernym"},
+        ("syn_000001", "pwn_00001"): {"edge_type": "generic"},
+        ("pwn_00002", "pwn_00001"): {"edge_type": "generic"},
+    }
+    pwn = PwnSynset("pwn_00001", CwnGraphUtils(V, E))
+    # the lemma and the other PWN synset have no node object (None), which
+    # used to raise AttributeError
+    assert [x.id for x in pwn.senses] == ["10000101"]
+    assert [x.id for x in pwn.facets] == ["1000010101"]
+    assert [x.id for x in pwn.cwn_synsets] == ["syn_000001"]

@@ -809,23 +809,21 @@ class PwnSynset(CwnNode):
 
     @property
     def senses(self) -> List[CwnSense]:
-        relation_infos = self.relations
-        # x[1] is None, raising AttributeError, if a neighbour is not a
-        # sense, a facet or a synset
-        senses = [x[1] for x in relation_infos if x[1].node_type=="sense"]  # type: ignore[union-attr]
-        # only CwnSense nodes have the node type sense
-        return cast("List[CwnSense]", senses)
+        # the end node is None for neighbours other than senses, facets and
+        # synsets; only CwnSense nodes have the node type sense
+        return cast("List[CwnSense]", self._neighbours_of_type("sense"))
 
     @property
     def facets(self) -> List[CwnFacet]:
-        relation_infos = self.relations
-        senses = [x[1] for x in relation_infos if x[1].node_type=="facet"]  # type: ignore[union-attr]
         # only CwnFacet nodes have the node type facet
-        return cast("List[CwnFacet]", senses)
+        return cast("List[CwnFacet]", self._neighbours_of_type("facet"))
 
     @property
     def cwn_synsets(self) -> List[CwnSynset]:
-        relation_infos = self.relations
-        senses = [x[1] for x in relation_infos if x[1].node_type=="synset"]  # type: ignore[union-attr]
         # only CwnSynset nodes have the node type synset
-        return cast("List[CwnSynset]", senses)
+        return cast("List[CwnSynset]", self._neighbours_of_type("synset"))
+
+    def _neighbours_of_type(self, node_type: str
+                            ) -> List[Union[CwnSense, CwnSynset]]:
+        return [x[1] for x in self.relations
+                if x[1] is not None and x[1].node_type == node_type]
