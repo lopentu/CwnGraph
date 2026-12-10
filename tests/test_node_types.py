@@ -98,3 +98,17 @@ def test_pwn_synset_neighbours_of_other_types_are_skipped():
     assert [x.id for x in pwn.senses] == ["10000101"]
     assert [x.id for x in pwn.facets] == ["1000010101"]
     assert [x.id for x in pwn.cwn_synsets] == ["syn_000001"]
+
+
+def test_senses_accept_empty_string_examples():
+    # published images store "" for senses and facets without examples
+    V = {
+        "10000101": {"node_type": "sense", "pos": "Na", "def": "sense",
+                     "examples": ""},
+        "1000010101": {"node_type": "facet", "pos": "Na", "def": "facet",
+                       "examples": ""},
+    }
+    E = {("10000101", "1000010101"): {"edge_type": "has_facet"}}
+    sense = CwnSense("10000101", CwnGraphUtils(V, E))
+    assert sense.examples == ""
+    assert sense.all_examples() == []

@@ -234,7 +234,9 @@ class CwnSense(CwnNode):
         self.node_type = "sense"
         self.definition: str = ndata.get("def", "")
         self.src: Optional[str] = ndata.get("src", None)
-        # a list of examples, or "" in images that store no examples as ""
+        # A list of examples. Images built by CWN_Graph before CwnGraph 0.6,
+        # which include the published ones, store "" for no examples, so
+        # the type is Sequence[str], which covers both.
         self.examples: Sequence[str] = ndata.get("examples", [])
         self.domain: str = ndata.get("domain", "")
         self.supplementary: str = ndata.get("supplementary", "")

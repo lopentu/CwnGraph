@@ -49,3 +49,42 @@ def test_resolve_refid_reads_a_final_digit_as_sense_number(lemma_db):
     assert lemma_db.resolve_refid(None, "0100", '說"hi"1') == ""
     assert lemma_db.resolve_refid(None, "0100", 'say "hi"1') == "10000301"
     assert lemma_db.resolve_refid("100001", None, "電腦") == "100001"
+
+
+@pytest.fixture
+def sense_db():
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        CREATE TABLE cwn_sense (sense_id TEXT, lemma_id TEXT,
+                                sense_def TEXT, domain_id TEXT);
+        CREATE TABLE cwn_facet (facet_id TEXT, sense_id TEXT,
+                                facet_def TEXT, domain_id TEXT);
+        CREATE TABLE cwn_pos (cwn_id TEXT, pos TEXT);
+        CREATE TABLE cwn_example (cwn_id TEXT, example_cont TEXT);
+        INSERT INTO cwn_sense VALUES ('10000101', '100001', 'with', NULL),
+                                     ('10000102', '100001', 'without', NULL);
+        INSERT INTO cwn_facet VALUES ('1000010101', '10000101', 'with', NULL),
+                                     ('1000010102', '10000101', 'without', NULL);
+        INSERT INTO cwn_pos VALUES ('10000101', 'Na'), ('1000010101', 'Na');
+        INSERT INTO cwn_example VALUES ('10000101', ' ex '),
+                                       ('1000010101', 'facet ex');
+    """)
+    graph = CWN_Graph.__new__(CWN_Graph)
+    graph.logger = logging.getLogger("test")
+    graph.cur = conn.cursor()
+    graph.V = {}
+    graph.E = {}
+    graph.glyph = {}
+    yield graph
+    conn.close()
+
+
+def test_import_writes_an_empty_list_for_no_examples(sense_db):
+    sense_db.import_node_cwn_sense()
+    sense_db.import_node_cwn_facet()
+    V = sense_db.V
+    assert V["10000101"]["examples"] == ["ex"]
+    assert V["1000010101"]["examples"] == ["facet ex"]
+    # these used to be "" instead of []
+    assert V["10000102"]["examples"] == []
+    assert V["1000010102"]["examples"] == []
