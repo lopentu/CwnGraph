@@ -30,6 +30,11 @@ class CwnRelationType(Enum):
         else:
             return False
 
+    # Defining __eq__ sets __hash__ to None; members that are equal have
+    # the same value, so hashing the value keeps hash consistent with ==.
+    def __hash__(self):
+        return hash(self.value)
+
     def is_semantic_relation(self):
         return 0 < self.value <= 20
 
