@@ -1,6 +1,10 @@
 CwnGraph: Cwn Python API 程式介面
 =========
 
+[![PyPI](https://img.shields.io/pypi/v/CwnGraph)](https://pypi.org/project/CwnGraph/)
+[![Python](https://img.shields.io/pypi/pyversions/CwnGraph)](https://pypi.org/project/CwnGraph/)
+[![CI](https://github.com/lopentu/CwnGraph/actions/workflows/ci.yml/badge.svg)](https://github.com/lopentu/CwnGraph/actions/workflows/ci.yml)
+
 
 > Chinese Wordnet with Graph Interface
 
@@ -12,6 +16,13 @@ CwnGraph 0.3.0 版資料下載：
 # QuickStart
 
 ## 1. Installation
+
+Install the [released package from PyPI](https://pypi.org/project/CwnGraph/)
+([release history](https://pypi.org/project/CwnGraph/#history)):
+
+```bash
+pip install CwnGraph
+```
 
 Start with CwnGraph 0.3.0, there is no additional installation step when using the package. 
 You can access the latest data directly with `CwnImage.latest()`, and the package would download the data automatically.
