@@ -287,9 +287,8 @@ class CwnSense(CwnNode):
         list
             a list of relation tuples (``Tuple[str, CwnSense, str]``)
         """
-        relations = self.relations
-        if not relations:
-            relations = []
+        # copy the cached list, which extend() would otherwise modify
+        relations = list(self.relations)
 
         for facet_x in self.facets:
             relations.extend(facet_x.relations)
