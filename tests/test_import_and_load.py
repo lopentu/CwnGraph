@@ -94,3 +94,9 @@ def test_load_tag_uses_manifest(image_file, monkeypatch):
 
 def test_module_attributes_kept():
     assert CwnGraph.manifest_path == CwnGraph.cache_dir / "manifest.json"
+
+
+def test_manifest_url_reads_master():
+    from CwnGraph import download
+    assert download.MANIFEST_URL == (
+        "https://raw.githubusercontent.com/lopentu/CwnGraph/master/etc/manifest.json")
