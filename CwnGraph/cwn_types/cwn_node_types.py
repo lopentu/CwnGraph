@@ -406,8 +406,11 @@ class CwnSense(CwnNode):
                     friends.append(pa_tgt_sense)
 
         friends = set(friends)
-        if self in friends:
-            friends.remove(self)
+        if debug:
+            # each friend is a tuple whose last element is the friend sense
+            friends = {x for x in friends if x[-1] != self}
+        else:
+            friends.discard(self)
         if debug:
             friends = sorted(list(friends), key=lambda x: x[-1].id)
         else:
