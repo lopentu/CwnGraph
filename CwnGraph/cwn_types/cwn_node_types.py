@@ -547,9 +547,9 @@ class CwnFacet(CwnSense):
 
     Attributes
     ----------
-    sense: CwnSense
+    sense: CwnSense or None
         the sense (:class:`CwnSense <.CwnSense>`) of this
-        sense facet
+        sense facet, or None if no sense has this facet
     """
     def __init__(self, nid: str, cgu: CwnGraphUtils) -> None:
         super(CwnFacet, self).__init__(nid, cgu)
@@ -558,8 +558,7 @@ class CwnFacet(CwnSense):
 
     def __repr__(self) -> str:
         try:
-            # self.sense is None, raising AttributeError, for a facet without a sense
-            head_word = self.sense.lemmas[0].lemma  # type: ignore[union-attr]
+            head_word = self.lemmas[0].lemma
         except (IndexError, AttributeError):
             head_word = "----"
         return "<CwnFacet[{id}]({head}): {definition}>".format(
@@ -568,8 +567,11 @@ class CwnFacet(CwnSense):
 
     @property
     def lemmas(self) -> List[CwnLemma]:
-        # raises AttributeError if the facet has no sense
-        return self.sense.lemmas  # type: ignore[union-attr]
+        """The lemmas of the facet's sense, or [] if the facet has no sense."""
+        sense = self.sense
+        if sense is None:
+            return []
+        return sense.lemmas
 
     @property
     def sense(self) -> Optional[CwnSense]:

@@ -1,5 +1,5 @@
 from CwnGraph.cwn_graph_utils import CwnGraphUtils
-from CwnGraph.cwn_types import CwnGlyph, CwnLemma, CwnSense
+from CwnGraph.cwn_types import CwnFacet, CwnGlyph, CwnLemma, CwnSense
 
 
 def test_lemma_synsets_do_not_replace_senses():
@@ -46,3 +46,30 @@ def test_glyph_repr_and_data():
     assert repr(glyph) == "<CwnGlyph: 電>"
     assert glyph.data() == {"node_type": "glyph", "glyph": "電"}
     assert glyph.id == "g1"
+
+
+def test_facet_without_sense_has_no_lemmas():
+    cgu = CwnGraphUtils(
+        {"1000010101": {"node_type": "facet", "pos": "Na", "def": "facet"}}, {})
+    facet = CwnFacet("1000010101", cgu)
+    assert facet.sense is None
+    # lemmas and head_word used to raise AttributeError
+    assert facet.lemmas == []
+    assert facet.head_word == ""
+    assert repr(facet) == "<CwnFacet[1000010101](----): facet>"
+
+
+def test_facet_lemmas_are_the_lemmas_of_its_sense():
+    V = {
+        "100001": {"node_type": "lemma", "lemma": "電腦", "lemma_sno": 1},
+        "10000101": {"node_type": "sense", "pos": "Na", "def": "sense"},
+        "1000010101": {"node_type": "facet", "pos": "Na", "def": "facet"},
+    }
+    E = {
+        ("100001", "10000101"): {"edge_type": "has_sense"},
+        ("10000101", "1000010101"): {"edge_type": "has_facet"},
+    }
+    facet = CwnFacet("1000010101", CwnGraphUtils(V, E))
+    assert [x.id for x in facet.lemmas] == ["100001"]
+    assert facet.head_word == "電腦"
+    assert repr(facet) == "<CwnFacet[1000010101](電腦): facet>"
